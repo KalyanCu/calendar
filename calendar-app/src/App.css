@@ -8,7 +8,7 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  background: #ffffff;
+  background: #f0f4f8;
   color: #1a2a3a;
   min-height: 100vh;
   overflow-x: hidden;
@@ -29,7 +29,7 @@ body {
   background: transparent;
 }
 
-/* ===== 登入彈窗 - 全白 ===== */
+/* ===== 登入彈窗 - 白色 ===== */
 .login-modal {
   position: relative;
   z-index: 10;
@@ -38,8 +38,8 @@ body {
   padding: 40px 32px;
   background: #ffffff;
   border-radius: 24px;
-  border: 1px solid #e8edf5;
-  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
   animation: fadeUp 0.6s ease-out;
 }
 
@@ -63,7 +63,7 @@ body {
 }
 
 .login-modal .subtitle {
-  color: #5a7a9a;
+  color: #6a8aaa;
   font-size: 0.95rem;
   margin-bottom: 24px;
   line-height: 1.5;
@@ -84,12 +84,12 @@ body {
 }
 
 .login-modal input::placeholder {
-  color: #a0b8d0;
+  color: #b0c8dd;
 }
 
 .login-modal input:focus {
-  border-color: #4666ab;
-  box-shadow: 0 0 0 4px rgba(74, 124, 247, 0.1);
+  border-color: #4b97cd;
+  box-shadow: 0 0 0 4px rgba(75, 151, 205, 0.1);
 }
 
 .login-modal .input-group {
@@ -103,6 +103,7 @@ body {
   margin-bottom: 0;
 }
 
+/* ===== 登入按鈕 - 藍色（白底看得見） ===== */
 .btn-primary {
   padding: 14px 24px;
   border: none;
@@ -113,19 +114,20 @@ body {
   transition: all 0.25s ease;
   white-space: nowrap;
   color: #ffffff;
-  background: linear-gradient(135deg, #5473a1, #11a6cf);
-  box-shadow: 0 4px 15px rgba(74, 124, 247, 0.3);
+  background: linear-gradient(135deg, #4b97cd, #3a7ab5);
+  box-shadow: 0 4px 15px rgba(75, 151, 205, 0.3);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(74, 124, 247, 0.4);
+  box-shadow: 0 8px 25px rgba(75, 151, 205, 0.4);
 }
 
 .btn-primary:active {
   transform: translateY(0);
 }
 
+/* ===== 創建按鈕 - 綠色（白底看得見） ===== */
 .btn-success {
   width: 100%;
   padding: 14px 24px;
@@ -136,13 +138,13 @@ body {
   cursor: pointer;
   transition: all 0.25s ease;
   color: #ffffff;
-  background: linear-gradient(135deg, #149d84, #09350c);
+  background: linear-gradient(135deg, #00b894, #00997a);
   box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
 }
 
 .btn-success:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(180, 62, 180, 0.4);
+  box-shadow: 0 8px 25px rgba(0, 184, 148, 0.4);
 }
 
 .login-modal .divider {
@@ -162,7 +164,44 @@ body {
   background: #e8edf5;
 }
 
-/* ===== 主頁容器 - 全屏 ===== */
+/* ===== Tab 切換按鈕 ===== */
+.tab-group {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  background: #e8edf5;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px 16px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  background: transparent;
+  color: #1a2a3a;
+  text-align: center;
+}
+
+.tab-btn.active {
+  background: #ffffff;
+  color: #1a2a3a;
+  border-color: #4b97cd;
+  box-shadow: 0 2px 8px rgba(75, 151, 205, 0.15);
+}
+
+.tab-btn:hover:not(.active) {
+  background: rgba(75, 151, 205, 0.08);
+  border-color: rgba(75, 151, 205, 0.2);
+}
+
+
+/* ===== 主頁容器 - 白色背景 ===== */
 .app-wrapper {
   min-height: 100vh;
   width: 100%;
@@ -171,7 +210,7 @@ body {
   padding-bottom: 40px;
   position: relative;
   z-index: 1;
-  background: transparent;
+  background: #f0f4f8;
 }
 
 .app-container {
@@ -212,7 +251,6 @@ body {
   height: 2.5px;
   background: #1a2a3a;
   border-radius: 2px;
-  transition: all 0.3s ease;
 }
 
 /* ===== Header ===== */
@@ -230,25 +268,24 @@ body {
 }
 
 .app-header .subtitle {
-  color: #5a7a9a;
+  color: #6a8aaa;
   font-size: 0.95rem;
 }
 
 .app-header .subtitle strong {
-  color: #2a5a7a;
+  color: #1a2a3a;
   font-weight: 600;
 }
 
 .admin-badge {
   display: inline-block;
   background: linear-gradient(135deg, #fdcb6e, #f39c12);
-  color: #1a2a3a;
+  color: #1a1a2e;
   font-size: 0.65rem;
   padding: 2px 10px;
   border-radius: 20px;
   font-weight: 700;
   margin-left: 6px;
-  letter-spacing: 0.3px;
 }
 
 /* ===== 房間分享欄 ===== */
@@ -261,7 +298,7 @@ body {
   padding: 10px 20px 10px 24px;
   border-radius: 40px;
   font-size: 0.9rem;
-  color: #5a7a9a;
+  color: #6a8aaa;
   margin-top: 8px;
   flex-wrap: wrap;
   justify-content: center;
@@ -273,8 +310,8 @@ body {
 }
 
 .btn-share {
-  background: rgba(74, 124, 247, 0.1);
-  color: #4a7cf7;
+  background: rgba(75, 151, 205, 0.1);
+  color: #4b97cd;
   border: none;
   padding: 8px 18px;
   border-radius: 30px;
@@ -285,7 +322,7 @@ body {
 }
 
 .btn-share:hover {
-  background: rgba(74, 124, 247, 0.2);
+  background: rgba(75, 151, 205, 0.2);
   transform: scale(1.04);
 }
 
@@ -369,9 +406,9 @@ body {
 
 .day-cell:hover {
   background: #f0f4f8;
-  border-color: #4a7cf7;
+  border-color: #4b97cd;
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(74, 124, 247, 0.1);
+  box-shadow: 0 4px 15px rgba(75, 151, 205, 0.1);
 }
 
 .day-cell.empty {
@@ -411,8 +448,8 @@ body {
 }
 
 .name-badge {
-  background: rgba(74, 124, 247, 0.08);
-  color: #4a7cf7;
+  background: rgba(75, 151, 205, 0.08);
+  color: #4b97cd;
   font-size: 0.65rem;
   padding: 2px 6px;
   border-radius: 4px;
@@ -422,8 +459,8 @@ body {
 }
 
 .name-badge.is-me {
-  background: rgba(74, 124, 247, 0.2);
-  color: #4a7cf7;
+  background: rgba(75, 151, 205, 0.2);
+  color: #4b97cd;
   font-weight: 600;
 }
 
@@ -463,7 +500,7 @@ body {
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: #5a7a9a;
+  color: #6a8aaa;
 }
 
 .color-box {
@@ -575,8 +612,8 @@ body {
 }
 
 .member-item.is-me {
-  border-color: rgba(74, 124, 247, 0.3);
-  background: rgba(74, 124, 247, 0.04);
+  border-color: rgba(75, 151, 205, 0.3);
+  background: rgba(75, 151, 205, 0.04);
 }
 
 .member-item span {
@@ -606,9 +643,9 @@ body {
 }
 
 .btn-edit:hover {
-  background: rgba(74, 124, 247, 0.08);
-  color: #4a7cf7;
-  border-color: rgba(74, 124, 247, 0.2);
+  background: rgba(75, 151, 205, 0.08);
+  color: #4b97cd;
+  border-color: rgba(75, 151, 205, 0.2);
 }
 
 .btn-delete:hover {
@@ -703,7 +740,7 @@ body {
   align-items: center;
   padding: 4px 0;
   font-size: 0.9rem;
-  color: #5a7a9a;
+  color: #6a8aaa;
 }
 
 .sidebar-info-block .info-row .label {
@@ -746,13 +783,13 @@ body {
 }
 
 .sidebar-btn.primary {
-  background: rgba(74, 124, 247, 0.08);
-  border-color: rgba(74, 124, 247, 0.15);
-  color: #4a7cf7;
+  background: rgba(75, 151, 205, 0.08);
+  border-color: rgba(75, 151, 205, 0.15);
+  color: #4b97cd;
 }
 
 .sidebar-btn.primary:hover {
-  background: rgba(74, 124, 247, 0.15);
+  background: rgba(75, 151, 205, 0.15);
 }
 
 .sidebar-btn.danger {
@@ -806,7 +843,7 @@ body {
   font-size: 0.9rem;
   border: 1px solid #e8edf5;
   background: #f8fafc;
-  color: #5a7a9a;
+  color: #6a8aaa;
   transition: all 0.2s ease;
   white-space: nowrap;
   overflow: hidden;
@@ -820,8 +857,8 @@ body {
 }
 
 .sidebar-history-item.active-room {
-  border-color: #4a7cf7;
-  background: rgba(74, 124, 247, 0.06);
+  border-color: #4b97cd;
+  background: rgba(75, 151, 205, 0.06);
   color: #1a2a3a;
 }
 
@@ -867,7 +904,7 @@ body {
 }
 
 .modal-box p {
-  color: #5a7a9a;
+  color: #6a8aaa;
   font-size: 0.9rem;
   margin-bottom: 16px;
 }
@@ -887,8 +924,8 @@ body {
 }
 
 .modal-box input:focus {
-  border-color: #4a7cf7;
-  box-shadow: 0 0 0 4px rgba(74, 124, 247, 0.08);
+  border-color: #4b97cd;
+  box-shadow: 0 0 0 4px rgba(75, 151, 205, 0.08);
 }
 
 .modal-box input::placeholder {
@@ -923,7 +960,7 @@ body {
 
 .modal-actions .cancel {
   background: #f0f4f8;
-  color: #5a7a9a;
+  color: #6a8aaa;
 }
 
 .modal-actions .cancel:hover {
