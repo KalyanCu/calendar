@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { doc, onSnapshot, setDoc, deleteDoc, arrayUnion } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, deleteDoc, arrayUnion, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import * as THREE from 'three';
+import VANTA from 'vanta';
 import './App.css';
 
 export default function App() {
@@ -32,14 +34,18 @@ export default function App() {
   const [recentRooms, setRecentRooms] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
+  const [loginMode, setLoginMode] = useState('join');
+
   const vantaRef = useRef(null);
   const [vantaEffect, setVantaEffect] = useState(null);
 
+  // ====== Vanta.js 初始化（本地版本） ======
   useEffect(() => {
-    if (roomModalOpen && !vantaEffect && window.VANTA?.WAVES) {
+    if (roomModalOpen && !vantaEffect) {
       try {
-        const effect = window.VANTA.WAVES({
+        const effect = VANTA.WAVES({
           el: vantaRef.current,
+          THREE: THREE,
           mouseControls: true,
           touchControls: true,
           gyroControls: false,
@@ -100,8 +106,28 @@ export default function App() {
       setCurrentUser(savedUserForThisRoom);
     }
 
+    const checkAdminStatus = async () => {
+      try {
+        const roomDoc = await getDoc(doc(db, "rooms", currentRoomId));
+        if (roomDoc.exists()) {
+          const data = roomDoc.data();
+          const adminUser = data.createdBy || "";
+          const isUserAdmin = adminUser === savedUserForThisRoom;
+          setIsAdmin(isUserAdmin);
+          localStorage.setItem(`room_admin_${currentRoomId}`, isUserAdmin ? "true" : "false");
+        }
+      } catch (error) {
+        console.error("Error checking admin status:", error);
+      }
+    };
+
     const localAdminStatus = localStorage.getItem(`room_admin_${currentRoomId}`) === "true";
-    setIsAdmin(localAdminStatus);
+    
+    if (!localStorage.getItem(`room_admin_${currentRoomId}`)) {
+      checkAdminStatus();
+    } else {
+      setIsAdmin(localAdminStatus);
+    }
 
     const roomDocRef = doc(db, "rooms", currentRoomId);
     
@@ -119,6 +145,11 @@ export default function App() {
           setBirthdaysData(data.birthdays);
         } else {
           setBirthdaysData({});
+        }
+        if (data.createdBy) {
+          const isUserAdmin = data.createdBy === savedUserForThisRoom;
+          setIsAdmin(isUserAdmin);
+          localStorage.setItem(`room_admin_${currentRoomId}`, isUserAdmin ? "true" : "false");
         }
       }
     });
@@ -138,7 +169,6 @@ export default function App() {
     };
   }, [currentRoomId]);
 
-  // ====== 所有函數 ======
   const generateRoomId = () => Math.random().toString(36).substring(2, 8);
 
   const updateRoomNameInStorage = (roomId, name) => {
@@ -148,7 +178,7 @@ export default function App() {
     setRecentRooms(updated);
   };
 
-  const enterRoomStorageAndState = async (roomId, name, userName) => {
+  const enterRoomStorageAndState = async (roomId, name, userName, isAdminUser = false) => {
     if (vantaEffect) {
       vantaEffect.destroy();
       setVantaEffect(null);
@@ -161,6 +191,14 @@ export default function App() {
     if (cleanName) {
       setCurrentUser(cleanName);
       localStorage.setItem(`room_user_${roomId}`, cleanName);
+
+      if (isAdminUser) {
+        setIsAdmin(true);
+        localStorage.setItem(`room_admin_${roomId}`, "true");
+      } else {
+        setIsAdmin(false);
+        localStorage.setItem(`room_admin_${roomId}`, "false");
+      }
 
       const membersDocRef = doc(db, "rooms", roomId, "data", "members");
       await setDoc(membersDocRef, {
@@ -181,7 +219,7 @@ export default function App() {
   const handleCreateRoom = async () => {
     const uName = startUserNameInput.trim();
     if (!uName) {
-      alert("入名呀 唔係要我請你呀嘛？");
+      alert("請輸入你的名字！");
       return;
     }
     const gName = groupNameInput.trim() || "歡樂約聚會";
@@ -196,37 +234,45 @@ export default function App() {
     await setDoc(doc(db, "rooms", newRoomId), {
       groupName: gName,
       password: pwd,
+      createdBy: uName,
       createdAt: new Date(),
       birthdays: {}
     });
 
-    localStorage.setItem(`room_admin_${newRoomId}`, "true");
-    setIsAdmin(true);
-
-    await enterRoomStorageAndState(newRoomId, gName, uName);
+    await enterRoomStorageAndState(newRoomId, gName, uName, true);
   };
 
   const handleJoinRoom = async () => {
     const uName = startUserNameInput.trim();
     if (!uName) {
-      alert("入名啦 望");
+      alert("請輸入你的名字！");
       return;
     }
     const code = roomCodeInput.trim();
     if (!code) {
-      alert("請輸入房間代碼");
+      alert("請輸入房間代碼！");
       return;
     }
 
-    await enterRoomStorageAndState(code, "載入中...", uName);
+    const roomDoc = await getDoc(doc(db, "rooms", code));
+    if (!roomDoc.exists()) {
+      alert("房間不存在！請確認代碼是否正確。");
+      return;
+    }
+
+    const roomData = roomDoc.data();
+    await enterRoomStorageAndState(code, roomData.groupName || "載入中...", uName, false);
   };
 
-  const handleCopyLink = () => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}#${currentRoomId}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      alert("邀請連結已複製！快啲send比老友啦！");
+  const handleCopyRoomCode = () => {
+    if (!currentRoomId) {
+      alert("沒有房間代碼可複製！");
+      return;
+    }
+    navigator.clipboard.writeText(currentRoomId).then(() => {
+      alert("房間代碼已複製！請分享給朋友讓他們加入。");
     }).catch(() => {
-      alert(`請手動複製連結：${shareUrl}`);
+      alert(`房間代碼：${currentRoomId}`);
     });
   };
 
@@ -236,7 +282,7 @@ export default function App() {
       localStorage.setItem(`room_admin_${currentRoomId}`, "true");
       setAdminVerifyModalOpen(false);
       setInputAdminPassword("");
-      alert("成功取得Admin權限！");
+      alert("成功取得 Admin 權限！");
     } else {
       alert("密碼錯誤！");
     }
@@ -267,7 +313,7 @@ export default function App() {
 
   const handleDeleteCurrentRoom = async () => {
     if (!isAdmin) return;
-    if (!confirm(`⚠️ 確定要永久刪除房間 [${groupName}] 嗎？這將無法復原！`)) return;
+    if (!confirm(`確定要永久刪除房間 [${groupName}] 嗎？這將無法復原！`)) return;
 
     try {
       await deleteDoc(doc(db, "rooms", currentRoomId, "data", "members"));
@@ -284,7 +330,7 @@ export default function App() {
 
   const handleLeaveRoom = async () => {
     if (isAdmin) return;
-    if (!confirm(`🚪 確定要退出 [${groupName}] 嗎？`)) return;
+    if (!confirm(`確定要退出 [${groupName}] 嗎？`)) return;
 
     try {
       if (currentUser) {
@@ -318,7 +364,7 @@ export default function App() {
 
     const updatedBirthdays = {
       ...birthdaysData,
-      [monthDayKey]: `🎂 ${cleanName}`
+      [monthDayKey]: `${cleanName}`
     };
 
     setBirthdaysData(updatedBirthdays);
@@ -330,7 +376,7 @@ export default function App() {
       birthdays: updatedBirthdays
     }, { merge: true });
 
-    alert("✨ 生日星君設定成功！");
+    alert("生日星君設定成功！");
   };
 
   const toggleAvailability = async (dateKey) => {
@@ -355,7 +401,7 @@ export default function App() {
 
     if (trimmedNewName === targetMember) return;
     if (registeredMembers.includes(trimmedNewName)) {
-      alert("做咩冒充我老友");
+      alert("這個名字已經有人使用了！");
       return;
     }
 
@@ -399,7 +445,7 @@ export default function App() {
   };
 
   const clearAllData = async () => {
-    if (!confirm("⚠️ 確定清空房間資料嗎？")) return;
+    if (!confirm("確定清空房間資料嗎？")) return;
     setAvailabilityData({});
     setRegisteredMembers([]);
     await setDoc(doc(db, "rooms", currentRoomId, "data", "members"), { list: [] });
@@ -407,7 +453,6 @@ export default function App() {
     alert("已清空！");
   };
 
-  // ====== 日曆邏輯 ======
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
   const firstDayIndex = new Date(year, month, 1).getDay();
@@ -446,99 +491,139 @@ export default function App() {
     );
   }
 
-  // ====== 登入頁面 ======
   if (roomModalOpen) {
     return (
       <div ref={vantaRef} className="login-page-wrapper">
         <div className="login-modal">
           <h2>歡迎使用約聚會日曆</h2>
-          <p className="subtitle">請先輸入你的名字，然後選擇加入房間或創建新房間：</p>
+          <p className="subtitle">請先輸入你的名字：</p>
 
           <input
             type="text"
-            placeholder="入名啦 望"
+            placeholder="請輸入你的名字"
             value={startUserNameInput}
             onChange={(e) => setStartUserNameInput(e.target.value)}
             autoComplete="off"
             autoFocus
-            style={{ marginBottom: '12px' }}
+            style={{ marginBottom: '16px' }}
           />
 
-          <div className="input-group">
-            <input
-              type="text"
-              placeholder="輸入房間代碼"
-              value={roomCodeInput}
-              onChange={(e) => setRoomCodeInput(e.target.value)}
-              autoComplete="off"
-            />
-            <button onClick={handleJoinRoom} className="btn-primary">
-              加入
+          <div style={{ 
+            display: 'flex', 
+            gap: '8px', 
+            marginBottom: '16px', 
+            background: '#f0f4f8', 
+            borderRadius: '12px', 
+            padding: '4px' 
+          }}>
+            <button
+              onClick={() => setLoginMode('join')}
+              style={{
+                flex: 1,
+                padding: '12px',
+                border: 'none',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '0.95rem',
+                background: loginMode === 'join' ? '#ffffff' : 'transparent',
+                color: loginMode === 'join' ? '#1a2a3a' : '#8aabbf',
+                boxShadow: loginMode === 'join' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              加入房間
+            </button>
+            <button
+              onClick={() => setLoginMode('create')}
+              style={{
+                flex: 1,
+                padding: '12px',
+                border: 'none',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: '0.95rem',
+                background: loginMode === 'create' ? '#ffffff' : 'transparent',
+                color: loginMode === 'create' ? '#1a2a3a' : '#8aabbf',
+                boxShadow: loginMode === 'create' ? '0 2px 8px rgba(0,0,0,0.06)' : 'none',
+                transition: 'all 0.3s ease'
+              }}
+            >
+              創建房間
             </button>
           </div>
 
-          <div className="divider">
-            <span>或是建立新房間</span>
-          </div>
+          {loginMode === 'join' && (
+            <div className="input-group">
+              <input
+                type="text"
+                placeholder="輸入房間代碼"
+                value={roomCodeInput}
+                onChange={(e) => setRoomCodeInput(e.target.value)}
+                autoComplete="off"
+              />
+              <button onClick={handleJoinRoom} className="btn-primary">
+                加入
+              </button>
+            </div>
+          )}
 
-          <input
-            type="text"
-            placeholder="團體名稱"
-            value={groupNameInput}
-            onChange={(e) => setGroupNameInput(e.target.value)}
-            autoComplete="off"
-            style={{ marginBottom: '8px' }}
-          />
-
-          <input
-            type="password"
-            placeholder="設定房主密碼"
-            value={roomPasswordInput}
-            onChange={(e) => setRoomPasswordInput(e.target.value)}
-            autoComplete="off"
-            style={{ marginBottom: '12px' }}
-          />
-
-          <button onClick={handleCreateRoom} className="btn-success">
-            創建全新聚會房間
-          </button>
+          {loginMode === 'create' && (
+            <div>
+              <input
+                type="text"
+                placeholder="團體名稱（例：歡樂小GAY地）"
+                value={groupNameInput}
+                onChange={(e) => setGroupNameInput(e.target.value)}
+                autoComplete="off"
+                style={{ marginBottom: '8px' }}
+              />
+              <input
+                type="password"
+                placeholder="設定房主密碼（用來管理房間）"
+                value={roomPasswordInput}
+                onChange={(e) => setRoomPasswordInput(e.target.value)}
+                autoComplete="off"
+                style={{ marginBottom: '12px' }}
+              />
+              <button onClick={handleCreateRoom} className="btn-success">
+                創建全新聚會房間
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
-  // ====== 主頁面 ======
   return (
     <>
-      {/* Sidebar Overlay */}
       <div 
         className={`sidebar-overlay ${isSidebarOpen ? 'active' : ''}`} 
         onClick={() => setIsSidebarOpen(false)}
       />
 
-      {/* Sidebar */}
       <div className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
-          <h3>📁 選單</h3>
+          <h3>選單</h3>
           <button className="sidebar-close-btn" onClick={() => setIsSidebarOpen(false)}>✕</button>
         </div>
 
-        {/* 資訊區塊 - 放在按鈕上面 */}
         <div className="sidebar-info-block">
           <div className="info-row">
-            <span className="label">📌 目前房間</span>
+            <span className="label">目前房間</span>
             <span className="value">{groupName}</span>
           </div>
           <div className="info-row">
-            <span className="label">👤 身分</span>
+            <span className="label">身分</span>
             <span className="value">
               {currentUser || '未登入'}
-              {isAdmin && <span className="admin-badge">👑 Admin</span>}
+              {isAdmin && <span className="admin-badge">Admin</span>}
             </span>
           </div>
         </div>
 
-        {/* 按鈕列表 */}
         <button 
           className="sidebar-btn primary"
           onClick={() => { 
@@ -547,7 +632,7 @@ export default function App() {
             setIsSidebarOpen(false); 
           }}
         >
-          🏠 返回封面頁 / 輸入新代碼
+          返回封面頁 / 輸入新代碼
         </button>
 
         {!isAdmin && (
@@ -555,7 +640,7 @@ export default function App() {
             className="sidebar-btn glow"
             onClick={() => setAdminVerifyModalOpen(true)}
           >
-            🔑 輸入密碼取得 Admin
+            輸入密碼取得 Admin
           </button>
         )}
 
@@ -564,14 +649,14 @@ export default function App() {
             className="sidebar-btn danger"
             onClick={handleDeleteCurrentRoom}
           >
-            🗑️ 刪除目前日曆房間
+            刪除目前日曆房間
           </button>
         ) : (
           <button 
             className="sidebar-btn warning"
             onClick={handleLeaveRoom}
           >
-            🚪 退出該日曆
+            退出該日曆
           </button>
         )}
 
@@ -593,17 +678,16 @@ export default function App() {
                 setIsSidebarOpen(false); 
               }}
             >
-              📅 <strong>{room.name}</strong> {room.id === currentRoomId ? '(目前)' : ''}
+              <strong>{room.name}</strong> {room.id === currentRoomId ? '(目前)' : ''}
             </div>
           ))
         )}
       </div>
 
-      {/* Admin Verify Modal */}
       {adminVerifyModalOpen && (
         <div className="modal-overlay">
           <div className="modal-box">
-            <h2>🔑 驗證房主身分</h2>
+            <h2>驗證房主身分</h2>
             <p>請輸入此房間的房主密碼：</p>
             <input 
               type="password" 
@@ -620,11 +704,10 @@ export default function App() {
         </div>
       )}
 
-      {/* Birthday Modal */}
       {birthdayModalOpen && (
         <div className="modal-overlay">
           <div className="modal-box">
-            <h2>🎂 設定房間生日星君</h2>
+            <h2>設定房間生日星君</h2>
             <p>請選擇日期並輸入壽星名字：</p>
             
             <input 
@@ -649,33 +732,31 @@ export default function App() {
         </div>
       )}
 
-      {/* ===== 主內容 ===== */}
       <div className="app-wrapper">
         <div className="app-container">
-          {/* 漢堡按鈕 */}
           <button className="hamburger-btn" onClick={() => setIsSidebarOpen(true)}>
             <span></span>
             <span></span>
             <span></span>
           </button>
 
-          {/* Header */}
           <header className="app-header">
             <h1>{groupName}</h1>
             <p className="subtitle">
               乜水呀你：
               <strong>
-                {currentUser || '-'} {isAdmin && <span className="admin-badge">👑 Admin</span>}
+                {currentUser || '-'} {isAdmin && <span className="admin-badge">Admin</span>}
               </strong>
             </p>
             
             <div className="room-share-bar">
               <span>房間代碼：<strong>{currentRoomId}</strong></span>
-              <button onClick={handleCopyLink} className="btn-share">🔗 複製邀請連結</button>
+              <button onClick={handleCopyRoomCode} className="btn-share">
+                複製房間代碼
+              </button>
             </div>
           </header>
 
-          {/* 日曆標題 */}
           <div className="calendar-header">
             <button className="btn-nav" onClick={() => setCurrentDate(new Date(year, month - 1, 1))}>
               &lt; 上個月
@@ -686,7 +767,6 @@ export default function App() {
             </button>
           </div>
 
-          {/* 日曆 */}
           <div className="calendar-grid">
             <div className="weekday-header">
               {['日', '一', '二', '三', '四', '五', '六'].map(w => (
@@ -696,7 +776,6 @@ export default function App() {
             <div className="days-container">{calendarCells}</div>
           </div>
 
-          {/* 圖例 */}
           <div className="legend">
             <div className="legend-left">
               <div className="legend-item">
@@ -710,18 +789,17 @@ export default function App() {
               </div>
             </div>
             <button onClick={() => setBirthdayModalOpen(true)} className="btn-add-birthday">
-              ➕ 新增生日星君
+              新增生日星君
             </button>
           </div>
 
           <hr className="divider" />
 
-          {/* 成員區塊 */}
           <section className="members-section">
             <div className="members-header">
               <h3>已出現的蛋散</h3>
               <button onClick={clearAllData} className={`btn-reset-all ${!isAdmin ? 'hidden' : ''}`}>
-                🧹 清空房間資料
+                清空房間資料
               </button>
             </div>
             <ul className="members-list">
@@ -737,8 +815,8 @@ export default function App() {
                       </span>
                       {(isMe || isAdmin) && (
                         <div className="member-actions">
-                          <button className="btn-edit" onClick={() => editMemberName(member)}>✏️ 修改</button>
-                          <button className="btn-delete" onClick={() => deleteMemberName(member)}>🗑️ 刪除</button>
+                          <button className="btn-edit" onClick={() => editMemberName(member)}>修改</button>
+                          <button className="btn-delete" onClick={() => deleteMemberName(member)}>刪除</button>
                         </div>
                       )}
                     </li>
